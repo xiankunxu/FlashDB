@@ -42,21 +42,38 @@ extern "C" {
         &stm32fx_onchip_flash,                                                  \
     }
 
-    #define FDB_KV_CACHE_TABLE_SIZE       8     /* KV cache table size, set depending on the possible maximum number of keys */
-    /* sector cache table size, set depending on the number of sectors for the KVDB flash. The last three sectors are used as
-    * the KVDB sectors */
-    #define FDB_SECTOR_CACHE_TABLE_SIZE   3
+    #if defined(STM32F765xx)
+        #define FDB_KV_CACHE_TABLE_SIZE       16    /* KV cache table size, >= the possible maximum number of keys */
+        #define FDB_SECTOR_CACHE_TABLE_SIZE   2     /* Two FlashDB sectors: MCU flash sectors 2/3 as the first FlashDB sector (64 KB), flash sector 4 as the second FlashDB sector (only first 64 KB of whole 128 KB are used) */
 
-    /* ====================== Partition Configuration ========================== */
-    #ifdef FAL_PART_HAS_TABLE_CFG
-    /* partition table: only KVDB for stm32f7 on chip flash. As there are only three sectors available for FlashDB, for if both
-    * KVDB and TSDB there need at least four sectors. */
-    /* Sector9's start address 0x08140000, which has an offset relative to the flash start address 0x00140000. */
-    #define FAL_PART_TABLE                                                                   \
-    {                                                                                        \
-        {FAL_PART_MAGIC_WORD,  "fdb_kvdb1",    "stm32fx_onchip_flash", 0x00140000, 3*256*1024, 0},  \
-    }
-    #endif /* FAL_PART_HAS_TABLE_CFG */
+        /* ====================== Partition Configuration ========================== */
+        #ifdef FAL_PART_HAS_TABLE_CFG
+        /* Two 64KB FlashDB sectors, starting from flash sector 2 (0x08010000). The first one covers flash sectors 2 and 3,
+        * the second one covers the first 64KB of flash sector 4 (which actually has 128KB). */
+        #define FAL_PART_TABLE                                                                   \
+        {                                                                                        \
+            {FAL_PART_MAGIC_WORD,  "fdb_kvdb1",    "stm32fx_onchip_flash", 0x00010000, 2*64*1024, 0},  \
+        }
+        #endif /* FAL_PART_HAS_TABLE_CFG */
+    #elif defined(STM32F767xx) || defined(STM32F777xx)
+        #define FDB_KV_CACHE_TABLE_SIZE       8     /* KV cache table size, set depending on the possible maximum number of keys */
+        /* sector cache table size, set depending on the number of sectors for the KVDB flash. The last three sectors are used as
+        * the KVDB sectors */
+        #define FDB_SECTOR_CACHE_TABLE_SIZE   3
+
+        /* ====================== Partition Configuration ========================== */
+        #ifdef FAL_PART_HAS_TABLE_CFG
+        /* partition table: only KVDB for stm32f7 on chip flash. As there are only three sectors available for FlashDB, for if both
+        * KVDB and TSDB there need at least four sectors. */
+        /* Sector9's start address 0x08140000, which has an offset relative to the flash start address 0x00140000. */
+        #define FAL_PART_TABLE                                                                   \
+        {                                                                                        \
+            {FAL_PART_MAGIC_WORD,  "fdb_kvdb1",    "stm32fx_onchip_flash", 0x00140000, 3*256*1024, 0},  \
+        }
+        #endif /* FAL_PART_HAS_TABLE_CFG */
+    #else
+        #error "Unsupported STM32 series"
+    #endif /* STM32F765xx */
 
 #endif /* FAL_FLASHDB_STM32F7 */
 /* ====================== FAL_FLASHDB_STM32F7 ========================= */
